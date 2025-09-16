@@ -66,10 +66,12 @@
 
 <!-- 行工具栏 -->
 <script type="text/html" id="barDemo">
-  {% block row_toolbar %}
-  <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
-  <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>
-  {% endblock %}
+  <div style="text-align: center;">
+    {% block row_toolbar %}
+    <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+    <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>
+    {% endblock %}
+  </div>
 </script>
 
 <!-- 状态模板 -->
@@ -132,7 +134,7 @@ layui.use(['table', 'form', 'layer', 'util'], function(){
       {type: 'checkbox', fixed: 'left',unresize: true},
       {field: 'id', fixed: 'left', width: 40, title: 'ID', sort: true,unresize: true},
       {% block table_columns %}{% endblock %}
-      {title: '操作', minWidth: 250, toolbar: '#barDemo',unresize: true}
+      {title: '操作', minWidth: 200, toolbar: '#barDemo',unresize: true}
     ]
   };
 
