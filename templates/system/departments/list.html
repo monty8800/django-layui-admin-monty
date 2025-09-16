@@ -1,0 +1,113 @@
+{% extends "common/list_base.html" %}
+
+{% block page_title %}部门管理{% endblock %}
+{% block card_title %}部门管理{% endblock %}
+{% block api_url %}/api/departments/{% endblock %}
+{% block entity_name %}部门{% endblock %}
+
+{% block search_fields %}
+<div class="layui-inline">
+  <label class="layui-form-label">部门名称</label>
+  <div class="layui-input-inline">
+    <input type="text" name="name" placeholder="请输入部门名称" class="layui-input">
+  </div>
+</div>
+<div class="layui-inline">
+  <label class="layui-form-label">状态</label>
+  <div class="layui-input-inline">
+    <select name="is_active">
+      <option value="">全部</option>
+      <option value="true">启用</option>
+      <option value="false">禁用</option>
+    </select>
+  </div>
+</div>
+{% endblock %}
+
+{% block table_columns %}
+{field: 'name', title: '部门名称'},
+{field: 'code', title: '部门代码'},
+{field: 'parent_name', title: '上级部门'},
+{field: 'manager', title: '负责人'},
+{field: 'phone', title: '联系电话'},
+{field: 'sort_order', title: '排序', sort: true},
+{field: 'is_active', title: '状态', templet: '#statusTpl'},
+{field: 'created_at', title: '创建时间', sort: true, templet: function(d){
+  return util.toDateString(d.created_at, 'yyyy-MM-dd HH:mm:ss');
+}},
+{% endblock %}
+
+{% block form_content %}
+<form class="layui-form" lay-filter="dataFormFilter">
+  <input type="hidden" name="id">
+  <div class="layui-form-item">
+    <label class="layui-form-label">部门名称</label>
+    <div class="layui-input-block">
+      <input type="text" name="name" required lay-verify="required" placeholder="请输入部门名称" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">部门代码</label>
+    <div class="layui-input-block">
+      <input type="text" name="code" required lay-verify="required" placeholder="请输入部门代码" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">上级部门</label>
+    <div class="layui-input-block">
+      <select name="parent" lay-search>
+        <option value="">请选择上级部门</option>
+      </select>
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">负责人</label>
+    <div class="layui-input-block">
+      <input type="text" name="manager" placeholder="请输入负责人" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">联系电话</label>
+    <div class="layui-input-block">
+      <input type="text" name="phone" placeholder="请输入联系电话" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">部门描述</label>
+    <div class="layui-input-block">
+      <textarea name="description" placeholder="请输入部门描述" class="layui-textarea"></textarea>
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">排序</label>
+    <div class="layui-input-block">
+      <input type="number" name="sort_order" value="0" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <div class="layui-input-block">
+      <input type="checkbox" name="is_active" title="启用" checked lay-skin="switch">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <div class="layui-input-block">
+      <button class="layui-btn" lay-submit lay-filter="dataSubmit">确认</button>
+      <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+
+{% block before_open_form %}
+// 加载上级部门选项
+layui.jquery.get('/api/departments/', function(res) {
+  const departments = res.results || res.data || [];
+  let options = '<option value="">请选择上级部门</option>';
+  departments.forEach(function(dept) {
+    options += `<option value="${dept.id}">${dept.name}</option>`;
+  });
+  layui.jquery('select[name="parent"]').html(options);
+  form.render('select');
+});
+{% endblock %}

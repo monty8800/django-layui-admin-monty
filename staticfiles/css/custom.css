@@ -1,0 +1,114 @@
+body { background-color: #f5f7fa; }
+.layui-footer { text-align: center; }
+
+/* 自定义样式 */
+.layui-layout-admin .layui-header {
+  background-color: #393D49;
+}
+
+.layui-layout-admin .layui-logo {
+  color: #fff;
+  font-size: 18px;
+  line-height: 60px;
+  text-align: center;
+}
+
+/* Dashboard 统计卡片样式 */
+.dashboard-stat-title {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 5px;
+}
+
+.dashboard-stat-number {
+  font-size: 28px;
+  font-weight: bold;
+  color: #333;
+  line-height: 1;
+}
+
+.dashboard-stat-icon {
+  font-size: 36px;
+  text-align: center;
+  line-height: 60px;
+}
+
+/* 通知样式 */
+.dashboard-notice {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.notice-item {
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.notice-item:last-child {
+  border-bottom: none;
+}
+
+.notice-title {
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 5px;
+}
+
+.notice-content {
+  color: #666;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.notice-time {
+  color: #999;
+  font-size: 12px;
+}
+
+/* 卡片悬停效果 */
+.layui-card {
+  transition: all 0.3s ease;
+}
+
+.layui-card:hover {
+  box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1);
+}
+
+/* 表格样式优化 */
+.layui-table-cell {
+  height: auto !important;
+  white-space: normal;
+}
+
+/* 修复footer遮挡问题 */
+.layui-body {
+  bottom: 60px !important; /* 为footer留出空间 */
+  overflow: hidden !important; /* 禁止整个页面滚动 */
+}
+
+.layui-footer {
+  height: 50px;
+  line-height: 50px;
+}
+
+/* 确保页面不滚动，只有内容区域滚动 */
+html, body {
+  overflow: hidden !important;
+  height: 100%;
+}
+
+.layui-layout-body {
+  overflow: hidden !important;
+}
+
+/* 响应式优化 */
+@media screen and (max-width: 768px) {
+  .dashboard-stat-number {
+    font-size: 24px;
+  }
+  
+  .dashboard-stat-icon {
+    font-size: 28px;
+    line-height: 50px;
+  }
+}

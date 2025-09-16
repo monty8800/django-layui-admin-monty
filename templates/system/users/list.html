@@ -1,0 +1,192 @@
+{% extends "common/list_base.html" %}
+
+{% block page_title %}用户管理{% endblock %}
+{% block card_title %}用户管理{% endblock %}
+{% block api_url %}/api/users/{% endblock %}
+{% block entity_name %}用户{% endblock %}
+
+{% block search_fields %}
+<div class="layui-inline">
+  <label class="layui-form-label">用户名</label>
+  <div class="layui-input-block">
+    <input type="text" name="username" placeholder="请输入用户名" class="layui-input">
+  </div>
+</div>
+<div class="layui-inline">
+  <label class="layui-form-label">邮箱</label>
+  <div class="layui-input-block">
+    <input type="text" name="email" placeholder="请输入邮箱" class="layui-input">
+  </div>
+</div>
+<div class="layui-inline">
+  <label class="layui-form-label">部门</label>
+  <div class="layui-input-block">
+    <select name="department">
+      <option value="">全部部门</option>
+    </select>
+  </div>
+</div>
+<div class="layui-inline">
+  <label class="layui-form-label">状态</label>
+  <div class="layui-input-block">
+    <select name="is_active">
+      <option value="">全部</option>
+      <option value="true">启用</option>
+      <option value="false">禁用</option>
+    </select>
+  </div>
+</div>
+{% endblock %}
+
+{% block row_toolbar %}
+<a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+<a class="layui-btn layui-btn-xs layui-btn-normal" lay-event="resetPwd">重置密码</a>
+<a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>
+{% endblock %}
+
+{% comment %} {% block custom_templates %}
+<!-- 头像模板 -->
+<script type="text/html" id="avatarTpl">
+  {% verbatim %}{{# if(d.avatar){ }}
+    <img src="{{ d.avatar }}" style="width: 40px; height: 40px; border-radius: 50%;">
+  {{# } else { }}
+    <div style="width: 40px; height: 40px; border-radius: 50%; background: #1E9FFF; color: white; text-align: center; line-height: 40px;">
+      {{ d.username.charAt(0).toUpperCase() }}
+    </div>
+  {{# } }}{% endverbatim %}
+</script>
+{% endblock %} {% endcomment %}
+
+{% block table_columns %}
+{% comment %} {field: 'avatar', title: '头像', templet: '#avatarTpl'}, {% endcomment %}
+{field: 'username', title: '用户名'},
+{field: 'first_name', title: '姓名'},
+{field: 'email', title: '邮箱'},
+{field: 'phone', title: '手机号'},
+{field: 'department_name', title: '部门'},
+{field: 'position', title: '职位'},
+{field: 'is_active', title: '状态', templet: '#statusTpl'},
+{field: 'last_login', title: '最后登录', templet: function(d){
+  return d.last_login ? util.toDateString(new Date(d.last_login), 'yyyy-MM-dd HH:mm:ss') : '从未登录';
+}},
+{field: 'created_at', title: '创建时间', templet: function(d){
+  return d.created_at ? util.toDateString(new Date(d.created_at), 'yyyy-MM-dd HH:mm:ss') : '-';
+}},
+{% endblock %}
+
+{% block form_width %}600px{% endblock %}
+{% block form_height %}500px{% endblock %}
+
+{% block form_content %}
+<form class="layui-form" lay-filter="dataFormFilter">
+  <input type="hidden" name="id">
+  <div class="layui-form-item">
+    <label class="layui-form-label">用户名</label>
+    <div class="layui-input-block">
+      <input type="text" name="username" required lay-verify="required" placeholder="请输入用户名" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">姓名</label>
+    <div class="layui-input-block">
+      <input type="text" name="first_name" required lay-verify="required" placeholder="请输入姓名" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">邮箱</label>
+    <div class="layui-input-block">
+      <input type="email" name="email" required lay-verify="required|email" placeholder="请输入邮箱" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">手机号</label>
+    <div class="layui-input-block">
+      <input type="text" name="phone" placeholder="请输入手机号" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">部门</label>
+    <div class="layui-input-block">
+      <select name="department" lay-search>
+        <option value="">请选择部门</option>
+      </select>
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <label class="layui-form-label">职位</label>
+    <div class="layui-input-block">
+      <input type="text" name="position" placeholder="请输入职位" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item" id="passwordField">
+    <label class="layui-form-label">密码</label>
+    <div class="layui-input-block">
+      <input type="password" name="password" placeholder="请输入密码" class="layui-input">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <div class="layui-input-block">
+      <input type="checkbox" name="is_active" title="启用" checked lay-skin="switch">
+    </div>
+  </div>
+  <div class="layui-form-item">
+    <div class="layui-input-block">
+      <button class="layui-btn" lay-submit lay-filter="dataSubmit">确认</button>
+      <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block before_open_form %}
+// 加载部门选项
+layui.jquery.get('/api/departments/', function(res) {
+  const departments = res.results || res.data || [];
+  let options = '<option value="">请选择部门</option>';
+  departments.forEach(function(dept) {
+    options += `<option value="${dept.id}">${dept.name}</option>`;
+  });
+  layui.jquery('select[name="department"]').html(options);
+  form.render('select');
+});
+{% endblock %}
+
+{% block after_form_open %}
+// 编辑时隐藏密码字段
+if (data) {
+  layui.jquery('#passwordField').hide();
+} else {
+  layui.jquery('#passwordField').show();
+  layui.jquery('input[name="password"]').attr('required', true).attr('lay-verify', 'required');
+}
+{% endblock %}
+
+{% block extra_row_events %}
+case 'resetPwd':
+  layer.confirm('确定重置该用户密码吗？', function(index){
+    layui.jquery.ajax({
+      url: `/api/users/${data.id}/reset_password/`,
+      type: 'POST',
+      headers: {
+        'X-CSRFToken': layui.jquery('meta[name=csrf-token]').attr('content') || layui.jquery('[name=csrfmiddlewaretoken]').val()
+      },
+      success: function(res){
+        layer.close(index);
+        if(res.code === 0 || res.status === 'success'){
+          layer.msg('密码重置成功，新密码：' + res.password, {
+            time: 8000, // 显示8秒
+            icon: 1
+          });
+        } else {
+          layer.msg(res.message || '重置失败');
+        }
+      },
+      error: function(){
+        layer.close(index);
+        layer.msg('重置失败');
+      }
+    });
+  });
+  break;
+{% endblock %}
+

@@ -1,0 +1,461 @@
+{% extends 'base.html' %}
+{% block title %}角色管理 - 管理后台{% endblock %}
+{% block content %}
+<div class="layui-card">
+  <div class="layui-card-header">
+    <i class="layui-icon layui-icon-vercode"></i> 角色管理
+    <div class="layui-btn-group" style="float: right;">
+      <button class="layui-btn layui-btn-sm" id="addRole">
+        <i class="layui-icon layui-icon-add-1"></i> 新增角色
+      </button>
+      <button class="layui-btn layui-btn-sm layui-btn-primary" id="refreshTable">
+        <i class="layui-icon layui-icon-refresh-3"></i> 刷新
+      </button>
+    </div>
+  </div>
+  <div class="layui-card-body">
+    <!-- 搜索栏 -->
+    <div class="layui-form layui-form-pane" style="margin-bottom: 15px;">
+      <div class="layui-form-item">
+        <div class="layui-inline">
+          <label class="layui-form-label">角色名称</label>
+          <div class="layui-input-inline">
+            <input type="text" name="name" placeholder="请输入角色名称" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline">
+          <label class="layui-form-label">角色编码</label>
+          <div class="layui-input-inline">
+            <input type="text" name="code" placeholder="请输入角色编码" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline">
+          <label class="layui-form-label">状态</label>
+          <div class="layui-input-inline">
+            <select name="is_active">
+              <option value="">全部</option>
+              <option value="true">启用</option>
+              <option value="false">禁用</option>
+            </select>
+          </div>
+        </div>
+        <div class="layui-inline">
+          <button class="layui-btn" lay-submit lay-filter="searchForm">
+            <i class="layui-icon layui-icon-search"></i> 搜索
+          </button>
+          <button type="reset" class="layui-btn layui-btn-primary">
+            <i class="layui-icon layui-icon-refresh"></i> 重置
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 数据表格 -->
+    <table class="layui-hide" id="roleTable" lay-filter="roleTable"></table>
+  </div>
+</div>
+
+<!-- 表格工具栏 -->
+<script type="text/html" id="toolbarDemo">
+  <div class="layui-btn-container">
+    <button class="layui-btn layui-btn-sm" lay-event="add">新增</button>
+    <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDelete">批量删除</button>
+  </div>
+</script>
+
+<!-- 行工具栏 -->
+<script type="text/html" id="barDemo">
+  <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+  <a class="layui-btn layui-btn-xs layui-btn-normal" lay-event="setPermissions">设置权限</a>
+  <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>
+</script>
+
+<!-- 状态模板 -->
+<script type="text/html" id="statusTpl">
+  {% verbatim %}{{# if(d.is_active){ }}
+    <span class="layui-badge layui-bg-green">启用</span>
+  {{# } else { }}
+    <span class="layui-badge layui-bg-gray">禁用</span>
+  {{# } }}{% endverbatim %}
+</script>
+
+<!-- 系统角色模板 -->
+<script type="text/html" id="systemTpl">
+  {% verbatim %}{{# if(d.is_system){ }}
+    <span class="layui-badge layui-bg-blue">系统</span>
+  {{# } else { }}
+    <span class="layui-badge layui-bg-orange">自定义</span>
+  {{# } }}{% endverbatim %}
+</script>
+
+<!-- 角色表单弹窗 -->
+<div id="roleForm" style="display: none; padding: 20px;">
+  <form class="layui-form" lay-filter="roleFormFilter">
+    <input type="hidden" name="id">
+    <div class="layui-form-item">
+      <label class="layui-form-label">角色名称</label>
+      <div class="layui-input-block">
+        <input type="text" name="name" required lay-verify="required" placeholder="请输入角色名称" class="layui-input">
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <label class="layui-form-label">角色编码</label>
+      <div class="layui-input-block">
+        <input type="text" name="code" required lay-verify="required" placeholder="请输入角色编码" class="layui-input">
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <label class="layui-form-label">描述</label>
+      <div class="layui-input-block">
+        <textarea name="description" placeholder="请输入角色描述" class="layui-textarea"></textarea>
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <div class="layui-input-block">
+        <input type="checkbox" name="is_system" title="系统角色" lay-skin="primary">
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <div class="layui-input-block">
+        <input type="checkbox" name="is_active" title="启用状态" lay-skin="primary" checked>
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <div class="layui-input-block">
+        <button class="layui-btn" lay-submit lay-filter="roleSubmit">提交</button>
+        <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- 权限设置弹窗 -->
+<div id="permissionForm" style="display: none; padding: 20px;">
+  <div class="layui-form">
+    <div class="layui-form-item">
+      <label class="layui-form-label">角色名称</label>
+      <div class="layui-input-block">
+        <span id="roleNameDisplay"></span>
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <label class="layui-form-label">权限列表</label>
+      <div class="layui-input-block">
+        <div id="permissionTree" style="max-height: 400px; overflow-y: auto; border: 1px solid #e6e6e6; padding: 10px;"></div>
+      </div>
+    </div>
+    <div class="layui-form-item">
+      <div class="layui-input-block">
+        <button class="layui-btn" id="savePermissions">保存权限</button>
+        <button class="layui-btn layui-btn-primary" id="cancelPermissions">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+layui.use(['table', 'form', 'layer', 'util'], function(){
+  const table = layui.table;
+  const form = layui.form;
+  const layer = layui.layer;
+  const util = layui.util;
+  
+  let currentRoleId = null;
+  
+  // 渲染表格
+  table.render({
+    elem: '#roleTable',
+    url: '/api/roles/',
+    toolbar: '#toolbarDemo',
+    defaultToolbar: ['filter', 'exports', 'print'],
+    cols: [[
+      {type: 'checkbox', fixed: 'left'},
+      {field: 'id', title: 'ID', width: 80, sort: true},
+      {field: 'name', title: '角色名称', width: 150},
+      {field: 'code', title: '角色编码', width: 150},
+      {field: 'description', title: '描述', minWidth: 200},
+      {field: 'permission_count', title: '权限数量', width: 100},
+      {field: 'is_system', title: '类型', width: 100, templet: '#systemTpl'},
+      {field: 'is_active', title: '状态', width: 100, templet: '#statusTpl'},
+      {field: 'created_at', title: '创建时间', width: 160, templet: function(d){
+        return util.toDateString(new Date(d.created_at), 'yyyy-MM-dd HH:mm:ss');
+      }},
+      {title: '操作', width: 200, toolbar: '#barDemo', fixed: 'right'}
+    ]],
+    page: true,
+    limit: 15,
+    limits: [15, 30, 50, 100],
+    loading: true,
+    text: {
+      none: '暂无相关数据'
+    }
+  });
+  
+  // 头工具栏事件
+  table.on('toolbar(roleTable)', function(obj){
+    const checkStatus = table.checkStatus(obj.config.id);
+    switch(obj.event){
+      case 'add':
+        openRoleForm();
+        break;
+      case 'batchDelete':
+        const data = checkStatus.data;
+        if(data.length === 0){
+          layer.msg('请选择要删除的数据');
+          return;
+        }
+        layer.confirm('确定删除选中的角色吗？', function(index){
+          batchDeleteRoles(data);
+          layer.close(index);
+        });
+        break;
+    }
+  });
+  
+  // 监听行工具事件
+  table.on('tool(roleTable)', function(obj){
+    const data = obj.data;
+    switch(obj.event){
+      case 'edit':
+        openRoleForm(data);
+        break;
+      case 'setPermissions':
+        openPermissionForm(data);
+        break;
+      case 'del':
+        if(data.is_system) {
+          layer.msg('系统角色不能删除');
+          return;
+        }
+        layer.confirm('确定删除该角色吗？', function(index){
+          deleteRole(data.id);
+          layer.close(index);
+        });
+        break;
+    }
+  });
+  
+  // 搜索表单提交
+  form.on('submit(searchForm)', function(data){
+    table.reload('roleTable', {
+      where: data.field,
+      page: {
+        curr: 1
+      }
+    });
+    return false;
+  });
+  
+  // 角色表单提交
+  form.on('submit(roleSubmit)', function(data){
+    const formData = data.field;
+    const url = formData.id ? `/api/roles/${formData.id}/` : '/api/roles/';
+    const method = formData.id ? 'PUT' : 'POST';
+    
+    layui.jquery.ajax({
+      url: url,
+      type: method,
+      data: JSON.stringify(formData),
+      contentType: 'application/json',
+      headers: {
+        'X-CSRFToken': layui.jquery('meta[name=csrf-token]').attr('content') || layui.jquery('[name=csrfmiddlewaretoken]').val()
+      },
+      success: function(res) {
+        layer.msg('保存成功');
+        layer.closeAll();
+        table.reload('roleTable');
+      },
+      error: function(xhr) {
+        const res = xhr.responseJSON;
+        layer.msg(res.detail || '保存失败');
+      }
+    });
+    return false;
+  });
+  
+  // 刷新按钮
+  layui.jquery('#refreshTable').click(function(){
+    table.reloadData('roleTable');
+  });
+  
+  // 新增角色按钮
+  layui.jquery('#addRole').click(function(){
+    openRoleForm();
+  });
+  
+  // 打开角色表单
+  function openRoleForm(data) {
+    const title = data ? '编辑角色' : '新增角色';
+    
+    layer.open({
+      type: 1,
+      title: title,
+      content: layui.jquery('#roleForm'),
+      area: ['500px', '400px'],
+      success: function() {
+        form.val('roleFormFilter', data || {
+          is_active: true
+        });
+      }
+    });
+  }
+  
+  // 打开权限设置表单
+  function openPermissionForm(data) {
+    currentRoleId = data.id;
+    layui.jquery('#roleNameDisplay').text(data.name);
+    
+    layer.open({
+      type: 1,
+      title: '权限设置 - ' + data.name,
+      content: layui.jquery('#permissionForm'),
+      area: ['600px', '500px'],
+      success: function() {
+        loadPermissionTree(data.id);
+      }
+    });
+  }
+  
+  // 加载权限树
+  function loadPermissionTree(roleId) {
+    layui.jquery.ajax({
+      url: '/api/permissions/',
+      type: 'GET',
+      success: function(res) {
+        if(res.code === 0) {
+          renderPermissionTree(res.data, roleId);
+        }
+      }
+    });
+  }
+  
+  // 渲染权限树
+  function renderPermissionTree(permissions, roleId) {
+    const treeHtml = buildPermissionTree(permissions);
+    layui.jquery('#permissionTree').html(treeHtml);
+    
+    // 加载角色已有权限
+    layui.jquery.ajax({
+      url: `/api/roles/${roleId}/`,
+      type: 'GET',
+      success: function(res) {
+        // 这里需要根据实际API返回的权限数据来勾选对应的权限
+        // 暂时使用模拟数据
+      }
+    });
+  }
+  
+  // 构建权限树HTML
+  function buildPermissionTree(permissions) {
+    const grouped = {};
+    permissions.forEach(perm => {
+      if(!grouped[perm.resource]) {
+        grouped[perm.resource] = [];
+      }
+      grouped[perm.resource].push(perm);
+    });
+    
+    let html = '';
+    for(const resource in grouped) {
+      html += `<div class="permission-group">`;
+      html += `<div class="permission-resource"><strong>${resource}</strong></div>`;
+      grouped[resource].forEach(perm => {
+        html += `<div class="permission-item">`;
+        html += `<input type="checkbox" name="permissions" value="${perm.id}" title="${perm.name}" lay-skin="primary">`;
+        html += `</div>`;
+      });
+      html += `</div>`;
+    }
+    
+    form.render('checkbox');
+    return html;
+  }
+  
+  // 保存权限
+  layui.jquery('#savePermissions').click(function() {
+    const checkedPerms = [];
+    layui.jquery('input[name="permissions"]:checked').each(function() {
+      checkedPerms.push(layui.jquery(this).val());
+    });
+    
+    layui.jquery.ajax({
+      url: `/api/roles/${currentRoleId}/set-permissions/`,
+      type: 'POST',
+      data: JSON.stringify({permissions: checkedPerms}),
+      contentType: 'application/json',
+      headers: {
+        'X-CSRFToken': layui.jquery('meta[name=csrf-token]').attr('content') || layui.jquery('[name=csrfmiddlewaretoken]').val()
+      },
+      success: function(res) {
+        layer.msg('权限设置成功');
+        layer.closeAll();
+        table.reload('roleTable');
+      },
+      error: function() {
+        layer.msg('权限设置失败');
+      }
+    });
+  });
+  
+  // 取消权限设置
+  layui.jquery('#cancelPermissions').click(function() {
+    layer.closeAll();
+  });
+  
+  // 删除角色
+  function deleteRole(id) {
+    layui.jquery.ajax({
+      url: '/api/roles/' + id + '/',
+      type: 'DELETE',
+      headers: {
+        'X-CSRFToken': layui.jquery('meta[name=csrf-token]').attr('content') || layui.jquery('[name=csrfmiddlewaretoken]').val()
+      },
+      success: function(res) {
+        layer.msg('删除成功');
+        table.reload('roleTable');
+      },
+      error: function() {
+        layer.msg('删除失败');
+      }
+    });
+  }
+  
+  // 批量删除角色
+  function batchDeleteRoles(data) {
+    const ids = data.map(item => item.id);
+    layui.jquery.ajax({
+      url: '/api/roles/batch-delete/',
+      type: 'POST',
+      data: JSON.stringify({ids: ids}),
+      contentType: 'application/json',
+      headers: {
+        'X-CSRFToken': layui.jquery('meta[name=csrf-token]').attr('content') || layui.jquery('[name=csrfmiddlewaretoken]').val()
+      },
+      success: function(res) {
+        layer.msg('删除成功');
+        table.reload('roleTable');
+      },
+      error: function() {
+        layer.msg('删除失败');
+      }
+    });
+  }
+});
+</script>
+
+<style>
+.permission-group {
+  margin-bottom: 15px;
+}
+.permission-resource {
+  margin-bottom: 8px;
+  color: #333;
+}
+.permission-item {
+  margin-left: 20px;
+  margin-bottom: 5px;
+}
+</style>
+{% endblock %}

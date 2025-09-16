@@ -1,0 +1,102 @@
+{% extends 'auth_base.html' %}
+{% block title %}登录 - Django Layui Admin{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-header">
+        <h1>Django Layui Admin</h1>
+        <p>企业级后台管理系统</p>
+    </div>
+    
+    <div class="login-body">
+        {% if messages %}
+            {% for message in messages %}
+                {% if message.tags == 'error' %}
+                    <div class="error-message">{{ message }}</div>
+                {% else %}
+                    <div class="success-message">{{ message }}</div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+        
+        <form method="post" class="layui-form">
+            {% csrf_token %}
+            <div class="layui-form-item">
+                <div class="layui-input-block">
+                    <i class="layui-icon layui-icon-username" style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #999; z-index: 2;"></i>
+                    <input type="text" name="username" required lay-verify="required" 
+                           placeholder="请输入用户名" autocomplete="username" class="layui-input" />
+                </div>
+            </div>
+            
+            <div class="layui-form-item">
+                <div class="layui-input-block">
+                    <i class="layui-icon layui-icon-password" style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #999; z-index: 2;"></i>
+                    <input type="password" name="password" required lay-verify="required" 
+                           placeholder="请输入密码" autocomplete="current-password" class="layui-input" />
+                </div>
+            </div>
+            
+            <div class="layui-form-item" style="margin-top: 30px;">
+                <div class="layui-input-block">
+                    <button class="layui-btn login-btn" lay-submit lay-filter="login">
+                        <i class="layui-icon layui-icon-ok"></i> 登录
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <div class="login-footer">
+        © 2025 Django Layui Admin. All rights reserved.
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+// 登录表单提交
+form.on('submit(login)', function(data){
+    var loadIndex = layer.load(2, {shade: [0.3, '#000']});
+    
+    // 获取CSRF token
+    var csrfToken = layui.jquery('[name=csrfmiddlewaretoken]').val();
+    
+    layui.jquery.ajax({
+        url: '{% url "accounts:login" %}',
+        type: 'POST',
+        data: {
+            'username': data.field.username,
+            'password': data.field.password,
+            'csrfmiddlewaretoken': csrfToken
+        },
+        success: function(response) {
+            layer.close(loadIndex);
+            if(response.success || response.indexOf('dashboard') > -1) {
+                layer.msg('登录成功', {icon: 1}, function(){
+                    window.location.href = '/';
+                });
+            } else {
+                layer.msg('用户名或密码错误', {icon: 2});
+            }
+        },
+        error: function(xhr) {
+            layer.close(loadIndex);
+            if(xhr.status === 200) {
+                // 登录成功，页面重定向
+                window.location.href = '/';
+            } else {
+                layer.msg('登录失败，请重试', {icon: 2});
+            }
+        }
+    });
+    
+    return false; // 阻止默认表单提交
+});
+
+// 回车键登录
+$(document).keypress(function(e) {
+    if(e.which == 13) {
+        $('.login-btn').click();
+    }
+});
+{% endblock %}

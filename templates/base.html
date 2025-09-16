@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>{% block title %}管理后台{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.11.6/dist/css/layui.css" />
+  <link rel="stylesheet" href="/static/css/custom.css" />
+  {% block head %}{% endblock %}
+</head>
+<body class="layui-layout-body">
+  <div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+      <div class="layui-logo">Django Layui Admin</div>
+      <ul class="layui-nav layui-layout-right">
+        {% if request.user.is_authenticated %}
+        <li class="layui-nav-item">
+          <a href="javascript:;">{{ request.user.username }}</a>
+        </li>
+        <li class="layui-nav-item"><a href="{% url 'accounts:logout' %}">退出</a></li>
+        {% else %}
+        <li class="layui-nav-item"><a href="{% url 'accounts:login' %}">登录</a></li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <div class="layui-side layui-bg-black">
+      <div class="layui-side-scroll">
+        <ul class="layui-nav layui-nav-tree" lay-filter="side">
+          <li class="layui-nav-item layui-nav-itemed">
+            <a href="/"><i class="layui-icon layui-icon-home"></i> 仪表盘</a>
+          </li>
+          <li class="layui-nav-item">
+            <a href="javascript:;"><i class="layui-icon layui-icon-user"></i> 用户管理</a>
+            <dl class="layui-nav-child">
+              <dd><a href="/system/users/">用户列表</a></dd>
+              <dd><a href="/system/departments/">部门管理</a></dd>
+            </dl>
+          </li>
+          <li class="layui-nav-item">
+            <a href="javascript:;"><i class="layui-icon layui-icon-vercode"></i> 权限管理</a>
+            <dl class="layui-nav-child">
+              <dd><a href="/system/roles/">角色管理</a></dd>
+              <dd><a href="/system/permissions/">权限管理</a></dd>
+              <dd><a href="/system/menus/">菜单管理</a></dd>
+            </dl>
+          </li>
+          <li class="layui-nav-item">
+            <a href="javascript:;"><i class="layui-icon layui-icon-file"></i> 文件管理</a>
+            <dl class="layui-nav-child">
+              <dd><a href="/system/files/">文件列表</a></dd>
+              <dd><a href="/system/file-categories/">文件分类</a></dd>
+            </dl>
+          </li>
+          <li class="layui-nav-item">
+            <a href="javascript:;"><i class="layui-icon layui-icon-log"></i> 系统日志</a>
+            <dl class="layui-nav-child">
+              <dd><a href="/system/operation-logs/">操作日志</a></dd>
+              <dd><a href="/system/login-logs/">登录日志</a></dd>
+              <dd><a href="/system/system-logs/">系统日志</a></dd>
+            </dl>
+          </li>
+          <li class="layui-nav-item">
+            <a href="javascript:;"><i class="layui-icon layui-icon-set"></i> 系统设置</a>
+            <dl class="layui-nav-child">
+              <dd><a href="/system/dictionaries/">数据字典</a></dd>
+              <dd><a href="/system/tenants/">租户管理</a></dd>
+              <dd><a href="/system/generator/">代码生成</a></dd>
+            </dl>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="layui-body">
+      <div style="height: calc(100vh - 60px - 60px - 15px); overflow: hidden; padding: 15px 0;">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+
+    <div class="layui-footer">© 2025 Django Layui Admin</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.11.6/dist/layui.js"></script>
+  <script src="/static/js/main.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

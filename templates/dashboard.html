@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+{% block title %}仪表盘 - 管理后台{% endblock %}
+{% block content %}
+<!-- 统计卡片 -->
+<div class="layui-row layui-col-space15">
+  <div class="layui-col-md3">
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <div class="layui-row">
+          <div class="layui-col-xs8">
+            <div class="dashboard-stat-title">用户总数</div>
+            <div class="dashboard-stat-number" id="userCount">0</div>
+          </div>
+          <div class="layui-col-xs4">
+            <i class="layui-icon layui-icon-user dashboard-stat-icon" style="color: #1E9FFF;"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="layui-col-md3">
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <div class="layui-row">
+          <div class="layui-col-xs8">
+            <div class="dashboard-stat-title">角色数量</div>
+            <div class="dashboard-stat-number" id="roleCount">0</div>
+          </div>
+          <div class="layui-col-xs4">
+            <i class="layui-icon layui-icon-vercode dashboard-stat-icon" style="color: #FFB800;"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="layui-col-md3">
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <div class="layui-row">
+          <div class="layui-col-xs8">
+            <div class="dashboard-stat-title">文件数量</div>
+            <div class="dashboard-stat-number" id="fileCount">0</div>
+          </div>
+          <div class="layui-col-xs4">
+            <i class="layui-icon layui-icon-file dashboard-stat-icon" style="color: #FF5722;"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="layui-col-md3">
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <div class="layui-row">
+          <div class="layui-col-xs8">
+            <div class="dashboard-stat-title">今日登录</div>
+            <div class="dashboard-stat-number" id="todayLogin">0</div>
+          </div>
+          <div class="layui-col-xs4">
+            <i class="layui-icon layui-icon-log dashboard-stat-icon" style="color: #009688;"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 图表和表格 -->
+<div class="layui-row layui-col-space15" style="margin-top: 15px;">
+  <div class="layui-col-md8">
+    <div class="layui-card">
+      <div class="layui-card-header">
+        <i class="layui-icon layui-icon-chart"></i> 用户登录趋势
+      </div>
+      <div class="layui-card-body">
+        <div id="loginChart" style="height: 300px;"></div>
+      </div>
+    </div>
+  </div>
+  <div class="layui-col-md4">
+    <div class="layui-card">
+      <div class="layui-card-header">
+        <i class="layui-icon layui-icon-notice"></i> 系统通知
+      </div>
+      <div class="layui-card-body">
+        <div class="dashboard-notice">
+          <div class="notice-item">
+            <div class="notice-title">系统更新</div>
+            <div class="notice-content">Django Layui Admin v1.0 发布</div>
+            <div class="notice-time">2025-09-16</div>
+          </div>
+          <div class="notice-item">
+            <div class="notice-title">安全提醒</div>
+            <div class="notice-content">请定期更新密码</div>
+            <div class="notice-time">2025-09-15</div>
+          </div>
+          <div class="notice-item">
+            <div class="notice-title">功能上线</div>
+            <div class="notice-content">新增代码生成器功能</div>
+            <div class="notice-time">2025-09-14</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 最近操作 -->
+<div class="layui-row layui-col-space15" style="margin-top: 15px;">
+  <div class="layui-col-md12">
+    <div class="layui-card">
+      <div class="layui-card-header">
+        <i class="layui-icon layui-icon-log"></i> 最近操作记录
+        <div class="layui-btn-group" style="float: right;">
+          <button class="layui-btn layui-btn-sm" onclick="refreshOperationLogs()">刷新</button>
+          <a class="layui-btn layui-btn-sm layui-btn-primary" href="/system/operation-logs/">查看全部</a>
+        </div>
+      </div>
+      <div class="layui-card-body">
+        <table class="layui-hide" id="operationTable" lay-filter="operationTable"></table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+layui.use(['table', 'util'], function(){
+  const table = layui.table;
+  const util = layui.util;
+  
+  // 初始化统计数据
+  loadDashboardStats();
+  
+  // 初始化图表
+  initLoginChart();
+  
+  // 初始化操作日志表格
+  table.render({
+    elem: '#operationTable',
+    url: '/api/operation-logs/',
+    cols: [[
+      {field:'username', title:'用户', width:120},
+      {field:'module', title:'模块', width:120},
+      {field:'description', title:'操作描述', minWidth:200},
+      {field:'ip_address', title:'IP地址', width:130},
+      {field:'is_success', title:'状态', width:80, templet: function(d){
+        return d.is_success ? '<span class="layui-badge layui-bg-green">成功</span>' : '<span class="layui-badge layui-bg-red">失败</span>';
+      }},
+      {field:'created_at', title:'时间', width:160, templet: function(d){
+        return util.toDateString(new Date(d.created_at), 'yyyy-MM-dd HH:mm:ss');
+      }}
+    ]],
+    page: true,
+    limit: 10,
+    limits: [10, 20, 50],
+    loading: true
+  });
+});
+
+// 加载仪表盘统计数据
+function loadDashboardStats() {
+  fetch('/api/dashboard/stats/')
+    .then(response => response.json())
+    .then(data => {
+      document.getElementById('userCount').textContent = data.user_count || 0;
+      document.getElementById('roleCount').textContent = data.role_count || 0;
+      document.getElementById('fileCount').textContent = data.file_count || 0;
+      document.getElementById('todayLogin').textContent = data.today_login || 0;
+    })
+    .catch(error => {
+      console.error('加载统计数据失败:', error);
+    });
+}
+
+// 初始化登录趋势图表
+function initLoginChart() {
+  const chartDom = document.getElementById('loginChart');
+  const myChart = echarts.init(chartDom);
+  
+  fetch('/api/dashboard/login-trend/')
+    .then(response => response.json())
+    .then(data => {
+      const option = {
+        title: {
+          text: '最近7天登录趋势'
+        },
+        tooltip: {
+          trigger: 'axis'
+        },
+        xAxis: {
+          type: 'category',
+          data: data.dates || []
+        },
+        yAxis: {
+          type: 'value'
+        },
+        series: [{
+          data: data.counts || [],
+          type: 'line',
+          smooth: true,
+          itemStyle: {
+            color: '#1E9FFF'
+          }
+        }]
+      };
+      myChart.setOption(option);
+    })
+    .catch(error => {
+      console.error('加载图表数据失败:', error);
+      // 显示默认数据
+      const option = {
+        title: {
+          text: '最近7天登录趋势'
+        },
+        tooltip: {
+          trigger: 'axis'
+        },
+        xAxis: {
+          type: 'category',
+          data: ['09-10', '09-11', '09-12', '09-13', '09-14', '09-15', '09-16']
+        },
+        yAxis: {
+          type: 'value'
+        },
+        series: [{
+          data: [12, 15, 8, 20, 18, 25, 30],
+          type: 'line',
+          smooth: true,
+          itemStyle: {
+            color: '#1E9FFF'
+          }
+        }]
+      };
+      myChart.setOption(option);
+    });
+}
+
+// 刷新操作日志
+function refreshOperationLogs() {
+  layui.table.reload('operationTable');
+}
+</script>
+{% endblock %}

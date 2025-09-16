@@ -1,0 +1,284 @@
+{% extends 'base.html' %}
+{% block title %}操作日志 - 管理后台{% endblock %}
+{% block content %}
+<div class="layui-card">
+  <div class="layui-card-header">
+    <i class="layui-icon layui-icon-log"></i> 操作日志
+    <div class="layui-btn-group" style="float: right;">
+      <button class="layui-btn layui-btn-sm layui-btn-primary" id="refreshTable">
+        <i class="layui-icon layui-icon-refresh-3"></i> 刷新
+      </button>
+      <button class="layui-btn layui-btn-sm layui-btn-danger" id="clearLogs">
+        <i class="layui-icon layui-icon-delete"></i> 清空日志
+      </button>
+    </div>
+  </div>
+  <div class="layui-card-body">
+    <!-- 搜索栏 -->
+    <div class="layui-form layui-form-pane" style="margin-bottom: 15px;">
+      <div class="layui-form-item">
+        <div class="layui-inline">
+          <label class="layui-form-label">用户名</label>
+          <div class="layui-input-inline">
+            <input type="text" name="username" placeholder="请输入用户名" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline">
+          <label class="layui-form-label">模块</label>
+          <div class="layui-input-inline">
+            <input type="text" name="module" placeholder="请输入模块名" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline">
+          <label class="layui-form-label">操作类型</label>
+          <div class="layui-input-inline">
+            <select name="log_type">
+              <option value="">全部</option>
+              <option value="CREATE">新增</option>
+              <option value="UPDATE">修改</option>
+              <option value="DELETE">删除</option>
+              <option value="LOGIN">登录</option>
+              <option value="LOGOUT">登出</option>
+            </select>
+          </div>
+        </div>
+        <div class="layui-inline">
+          <label class="layui-form-label">状态</label>
+          <div class="layui-input-inline">
+            <select name="is_success">
+              <option value="">全部</option>
+              <option value="true">成功</option>
+              <option value="false">失败</option>
+            </select>
+          </div>
+        </div>
+        <div class="layui-inline">
+          <button class="layui-btn" lay-submit lay-filter="searchForm">
+            <i class="layui-icon layui-icon-search"></i> 搜索
+          </button>
+          <button type="reset" class="layui-btn layui-btn-primary">
+            <i class="layui-icon layui-icon-refresh"></i> 重置
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 数据表格 -->
+    <table class="layui-hide" id="operationLogTable" lay-filter="operationLogTable"></table>
+  </div>
+</div>
+
+<!-- 行工具栏 -->
+<script type="text/html" id="barDemo">
+  <a class="layui-btn layui-btn-xs" lay-event="detail">详情</a>
+</script>
+
+<!-- 状态模板 -->
+<script type="text/html" id="statusTpl">
+  {% verbatim %}{{# if(d.is_success){ }}
+    <span class="layui-badge layui-bg-green">成功</span>
+  {{# } else { }}
+    <span class="layui-badge layui-bg-red">失败</span>
+  {{# } }}{% endverbatim %}
+</script>
+
+<!-- 操作类型模板 -->
+<script type="text/html" id="logTypeTpl">
+  {% verbatim %}{{# if(d.log_type === 'CREATE'){ }}
+    <span class="layui-badge layui-bg-blue">新增</span>
+  {{# } else if(d.log_type === 'UPDATE'){ }}
+    <span class="layui-badge layui-bg-orange">修改</span>
+  {{# } else if(d.log_type === 'DELETE'){ }}
+    <span class="layui-badge layui-bg-red">删除</span>
+  {{# } else if(d.log_type === 'LOGIN'){ }}
+    <span class="layui-badge layui-bg-green">登录</span>
+  {{# } else if(d.log_type === 'LOGOUT'){ }}
+    <span class="layui-badge layui-bg-gray">登出</span>
+  {{# } else { }}
+    <span class="layui-badge">{{ d.log_type }}</span>
+  {{# } }}{% endverbatim %}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+layui.use(['table', 'form', 'layer', 'util'], function(){
+  const table = layui.table;
+  const form = layui.form;
+  const layer = layui.layer;
+  const util = layui.util;
+  
+  // 渲染表格
+  table.render({
+    elem: '#operationLogTable',
+    url: '/api/operation-logs/',
+    defaultToolbar: ['filter', 'exports'],
+    cols: [[
+      {field: 'id', title: 'ID', width: 80, sort: true},
+      {field: 'username', title: '用户', width: 120},
+      {field: 'log_type', title: '操作类型', width: 100, templet: '#logTypeTpl'},
+      {field: 'module', title: '模块', width: 120},
+      {field: 'description', title: '操作描述', minWidth: 200},
+      {field: 'ip_address', title: 'IP地址', width: 130},
+      {field: 'user_agent', title: '用户代理', width: 200, hide: true},
+      {field: 'execution_time', title: '执行时间(ms)', width: 120, sort: true},
+      {field: 'is_success', title: '状态', width: 80, templet: '#statusTpl'},
+      {field: 'created_at', title: '操作时间', width: 160, templet: function(d){
+        return util.toDateString(new Date(d.created_at), 'yyyy-MM-dd HH:mm:ss');
+      }},
+      {title: '操作', width: 100, toolbar: '#barDemo', fixed: 'right'}
+    ]],
+    page: true,
+    limit: 20,
+    limits: [20, 50, 100, 200],
+    loading: true,
+    text: {
+      none: '暂无相关数据'
+    }
+  });
+  
+  // 监听行工具事件
+  table.on('tool(operationLogTable)', function(obj){
+    const data = obj.data;
+    switch(obj.event){
+      case 'detail':
+        showLogDetail(data);
+        break;
+    }
+  });
+  
+  // 搜索表单提交
+  form.on('submit(searchForm)', function(data){
+    table.reload('operationLogTable', {
+      where: data.field,
+      page: {
+        curr: 1
+      }
+    });
+    return false;
+  });
+  
+  // 刷新按钮
+  $('#refreshTable').click(function(){
+    table.reload('operationLogTable');
+  });
+  
+  // 清空日志按钮
+  $('#clearLogs').click(function(){
+    layer.confirm('确定要清空所有操作日志吗？此操作不可恢复！', {
+      icon: 3,
+      title: '警告'
+    }, function(index){
+      layui.jquery.ajax({
+        url: '/api/operation-logs/clear/',
+        type: 'POST',
+        success: function(res) {
+          if(res.code === 0) {
+            layer.msg('清空成功');
+            table.reload('operationLogTable');
+          } else {
+            layer.msg(res.msg || '清空失败');
+          }
+        },
+        error: function() {
+          layer.msg('网络错误');
+        }
+      });
+      layer.close(index);
+    });
+  });
+  
+  // 显示日志详情
+  function showLogDetail(data) {
+    let content = `
+      <div style="padding: 20px;">
+        <div class="layui-form">
+          <div class="layui-form-item">
+            <label class="layui-form-label">操作用户：</label>
+            <div class="layui-input-block" style="line-height: 38px;">
+              ${data.username || '系统'}
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">操作类型：</label>
+            <div class="layui-input-block" style="line-height: 38px;">
+              ${data.log_type}
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">操作模块：</label>
+            <div class="layui-input-block" style="line-height: 38px;">
+              ${data.module}
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">操作描述：</label>
+            <div class="layui-input-block" style="line-height: 38px;">
+              ${data.description}
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">请求方法：</label>
+            <div class="layui-input-block" style="line-height: 38px;">
+              ${data.request_method || '-'}
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">请求URL：</label>
+            <div class="layui-input-block" style="line-height: 38px; word-break: break-all;">
+              ${data.request_url || '-'}
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">IP地址：</label>
+            <div class="layui-input-block" style="line-height: 38px;">
+              ${data.ip_address}
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">用户代理：</label>
+            <div class="layui-input-block" style="line-height: 38px; word-break: break-all;">
+              ${data.user_agent || '-'}
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">执行时间：</label>
+            <div class="layui-input-block" style="line-height: 38px;">
+              ${data.execution_time || 0} ms
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">执行状态：</label>
+            <div class="layui-input-block" style="line-height: 38px;">
+              ${data.is_success ? '<span class="layui-badge layui-bg-green">成功</span>' : '<span class="layui-badge layui-bg-red">失败</span>'}
+            </div>
+          </div>
+          ${data.error_message ? `
+          <div class="layui-form-item">
+            <label class="layui-form-label">错误信息：</label>
+            <div class="layui-input-block" style="line-height: 38px; color: red;">
+              ${data.error_message}
+            </div>
+          </div>
+          ` : ''}
+          <div class="layui-form-item">
+            <label class="layui-form-label">操作时间：</label>
+            <div class="layui-input-block" style="line-height: 38px;">
+              ${util.toDateString(new Date(data.created_at), 'yyyy-MM-dd HH:mm:ss')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    layer.open({
+      type: 1,
+      title: '操作日志详情',
+      content: content,
+      area: ['600px', '500px'],
+      maxmin: true
+    });
+  }
+});
+</script>
+{% endblock %}
